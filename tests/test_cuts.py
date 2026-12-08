@@ -79,7 +79,6 @@ def test_cuts_stay_pending(authed):
         ),
         ("/api/smoke/contention/trial-sale-mark", {"run_code": "R-2402"}),
         ("/api/smoke/contention/second-smoke", {"run_code": "R-2398"}),
-        ("/api/smoke/choices/mis-hang", {"run_code": "R-2401", "choice": "整杆回退", "rod_no": "R2C1"}),
         ("/api/smoke/choices/density-band", {"run_code": "R-2401", "choice": "单杆摘除", "rod_no": "R1C1"}),
         ("/api/smoke/flavorhold/prefill-outbound", {"sample_code": "F-2401-2", "outbound_score": 8}),
         ("/api/smoke/lineage/cross-room", {"run_code": "R-2401"}),
@@ -103,14 +102,30 @@ def test_cuts_stay_pending(authed):
     assert "坯-A" in texts[5]
     assert "试熏" in texts[6]
     assert "未满点" in texts[7] or "静置" in texts[7]
-    assert "坯-C" in texts[8]
-    assert "越带" in texts[9]
-    assert "没回" in texts[10]
-    assert "来自XH-2" in texts[11]
-    assert "占用" in texts[12]
-    assert "同笔" in texts[13]
-    assert "清灰未完成" in texts[14]
+    assert "越带" in texts[8]
+    assert "没回" in texts[9]
+    assert "来自XH-2" in texts[10]
+    assert "占用" in texts[11]
+    assert "同笔" in texts[12]
+    assert "清灰未完成" in texts[13]
     assert _snapshot() == before
+
+
+def test_mis_hang_is_now_the_main_chain(authed):
+    """第 9 刀已接成主链路：整笔回退落库，同一房次当日不许改口。"""
+    client, headers = authed
+    first = client.post(
+        "/api/smoke/choices/mis-hang",
+        json={"run_code": "R-2401", "choice": "整杆回退", "rod_no": "R2C1"},
+        headers=headers,
+    ).json()
+    assert first["wrote"] is True, first
+    second = client.post(
+        "/api/smoke/choices/mis-hang",
+        json={"run_code": "R-2401", "choice": "影子隔离", "rod_no": "R2C1"},
+        headers=headers,
+    ).json()
+    assert second["wrote"] is False, second
 
 
 def test_illegal_choice_does_not_write(authed):

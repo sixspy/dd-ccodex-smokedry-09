@@ -124,6 +124,14 @@ CREATE TABLE IF NOT EXISTS shadow_isolates (
   created_at TEXT NOT NULL
 );
 
+-- 错挂处置互斥牌：一个房次当日只准有一笔选定，run_code 做主键即单写仲裁点。
+CREATE TABLE IF NOT EXISTS mis_hang_decisions (
+  run_code TEXT PRIMARY KEY REFERENCES kiln_runs(run_code),
+  choice TEXT NOT NULL,
+  decided_at TEXT NOT NULL,
+  operator TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_curve_run_time ON curve_points (run_code, sampled_at);
 CREATE INDEX IF NOT EXISTS idx_hang_run ON rod_hangs (run_code);
 CREATE INDEX IF NOT EXISTS idx_flavor_run ON flavor_draws (run_code);
@@ -140,9 +148,10 @@ def db_path() -> Path:
 def connect() -> sqlite3.Connection:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
